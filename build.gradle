@@ -18,6 +18,9 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    // LWJGL compileOnly — Fabric Loader 运行时自带，我们编译时需要 GL11
+    compileOnly "org.lwjgl:lwjgl:3.3.3"
+    compileOnly "org.lwjgl:lwjgl-opengl:3.3.3"
 }
 
 java {
