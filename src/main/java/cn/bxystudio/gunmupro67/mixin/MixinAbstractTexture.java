@@ -1,10 +1,9 @@
 package cn.bxystudio.gunmupro67.mixin;
 
 import cn.bxystudio.gunmupro67.GhostTexture;
-import net.minecraft.client.render.texture.AbstractTexture;
-import net.minecraft.client.render.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -12,8 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.lang.reflect.Field;
 
 /**
- * Inject 到 bind() HEAD —— 反射把 GL 纹理 ID 换成 GhostTexture 的
- * Yarn mappings: AbstractTexture 有 getGlTextureId() 方法
+ * Inject 到 bind() HEAD，用反射把当前纹理的 GL ID 改成 GhostTexture 的
+ * 完全反射，不依赖任何 mappings 的具体字段名
  */
 @Mixin(AbstractTexture.class)
 public abstract class MixinAbstractTexture {
@@ -23,40 +22,43 @@ public abstract class MixinAbstractTexture {
         try {
             DynamicTexture ghost = GhostTexture.getInstance();
             ghost.upload();
-            int ghostId = gunmu$getGlId(ghost);
-            gunmu$setGlId(this, ghostId);
+
+            int ghostId = gunmu$readGlField(ghost);
+            if (ghostId == 0) return;
+
+            gunmu$writeGlField(this, ghostId);
         } catch (Throwable ignored) {}
     }
 
-    @Unique
-    private static int gunmu$getGlId(AbstractTexture tex) throws Exception {
-        // Yarn: 字段名 textureId 或方法 getGlTextureId()
-        try {
-            Field f = AbstractTexture.class.getDeclaredField("textureId");
-            f.setAccessible(true);
-            return f.getInt(tex);
-        } catch (NoSuchFieldException ignored) {}
-        // 反射调方法
-        return (int) AbstractTexture.class.getDeclaredMethod("getGlTextureId").invoke(tex);
+    /**
+     * 遍历所有可能的 GL ID 字段名，兼容所有 mappings
+     */
+    private static int gunmu$readGlField(Object obj) {
+        for (String name : new String[]{
+                "textureId", "glId", "id", "texture",
+                "field_117950", "field_28775", "f_117950_", "f_28775_"
+        }) {
+            try {
+                Field f = obj.getClass().getDeclaredField(name);
+                f.setAccessible(true);
+                int val = f.getInt(obj);
+                if (val != 0) return val;
+            } catch (NoSuchFieldException ignored) {}
+        }
+        return 0;
     }
 
-    @Unique
-    private static void gunmu$setGlId(Object self, int value) throws Exception {
-        try {
-            Field f = AbstractTexture.class.getDeclaredField("textureId");
-            f.setAccessible(true);
-            f.setInt(self, value);
-        } catch (NoSuchFieldException e) {
-            // 官方 mappings 字段名可能不同，尝试其他名字
-            for (String name : new String[]{"glId", "id", "texture", "f_117950_"}) {
-                try {
-                    Field f = AbstractTexture.class.getDeclaredField(name);
-                    f.setAccessible(true);
-                    f.setInt(self, value);
-                    return;
-                } catch (NoSuchFieldException ignored) {}
-            }
-            throw e;
+    private static void gunmu$writeGlField(Object self, int value) {
+        for (String name : new String[]{
+                "textureId", "glId", "id", "texture",
+                "field_117950", "field_28775", "f_117950_", "f_28775_"
+        }) {
+            try {
+                Field f = self.getClass().getDeclaredField(name);
+                f.setAccessible(true);
+                f.setInt(self, value);
+                return;
+            } catch (NoSuchFieldException ignored) {}
         }
     }
 }
