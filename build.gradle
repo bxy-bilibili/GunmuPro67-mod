@@ -13,6 +13,15 @@ base {
 repositories {
 }
 
+// Loom 1.12+ 默认用 tiny-remapper 原地重映射 mixin，这里没有生效
+// 改回旧的 Mixin AP + refmap，确保 @Inject(method="bind") 能正确映射到 intermediary
+loom {
+    mixin {
+        useLegacyMixinAp = true
+        defaultRefmapName = "gunmupro67.refmap.json"
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()

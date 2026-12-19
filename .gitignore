@@ -13,3 +13,5 @@ captures/
 run/
 *.run/
 .DS_Store
+
+/*.jar
