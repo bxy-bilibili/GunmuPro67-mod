@@ -8,8 +8,7 @@
   "client": [
     "MixinTextureManager",
     "MixinKeyMapping",
-    "MixinMinecraft",
-    "MixinLocalPlayer"
+    "MixinMinecraft"
   ],
   "injectors": {
     "defaultRequire": 1
