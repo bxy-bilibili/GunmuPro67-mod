@@ -6,7 +6,10 @@
   "refmap": "gunmupro67.refmap.json",
   "mixins": [],
   "client": [
-    "MixinAbstractTexture"
+    "MixinAbstractTexture",
+    "MixinKeyMapping",
+    "MixinMinecraft",
+    "MixinMultiPlayerGameMode"
   ],
   "injectors": {
     "defaultRequire": 1

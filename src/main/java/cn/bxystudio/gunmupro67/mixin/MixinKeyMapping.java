@@ -1,5 +1,6 @@
 package cn.bxystudio.gunmupro67.mixin;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -7,34 +8,46 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 拦截按键映射，只放行 WASD + Space + Shift + Sprint + Esc
+ * 只放行移动按键（WASD / 空格 / Shift / Ctrl）
  */
 @Mixin(KeyMapping.class)
 public abstract class MixinKeyMapping {
 
-    private static boolean shouldAllow(KeyMapping key) {
-        String id = key.getName();
-        if (id == null) return false;
-        return id.equals("key.forward")
-                || id.equals("key.back")
-                || id.equals("key.left")
-                || id.equals("key.right")
-                || id.equals("key.jump")
-                || id.equals("key.sneak")
-                || id.equals("key.sprint")
-                || id.equals("key.menu");
+    private static boolean gunmu$allowedName(String name) {
+        return "key.forward".equals(name)
+                || "key.back".equals(name)
+                || "key.left".equals(name)
+                || "key.right".equals(name)
+                || "key.jump".equals(name)
+                || "key.sneak".equals(name)
+                || "key.sprint".equals(name);
+    }
+
+    private static boolean gunmu$allowedKey(InputConstants.Key key) {
+        if (key == null) return false;
+        String n = key.getName();
+        return "key.keyboard.w".equals(n)
+                || "key.keyboard.a".equals(n)
+                || "key.keyboard.s".equals(n)
+                || "key.keyboard.d".equals(n)
+                || "key.keyboard.space".equals(n)
+                || "key.keyboard.left.shift".equals(n)
+                || "key.keyboard.right.shift".equals(n)
+                || "key.keyboard.left.control".equals(n)
+                || "key.keyboard.right.control".equals(n);
     }
 
     @Inject(method = "setDown", at = @At("HEAD"), cancellable = true)
-    private static void gunmu$blockSetDown(boolean down, CallbackInfo ci) {
-        // setDown 是实例方法，用 (KeyMapping) (Object) 不行
-        // 改成拦截 Input 层更稳，这里暂时跳过
+    private void gunmu$blockSetDown(boolean down, CallbackInfo ci) {
+        if (down && !gunmu$allowedName(((KeyMapping) (Object) this).getName())) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "click", at = @At("HEAD"), cancellable = true)
-    private static void gunmu$blockClick(CallbackInfo ci) {
-        // click 是静态方法，无法拿到当前 KeyMapping
-        // 直接全部取消——反正我们在 Minecraft 主循环里还要做更细粒度的过滤
-        ci.cancel();
+    private static void gunmu$blockClick(InputConstants.Key key, CallbackInfo ci) {
+        if (!gunmu$allowedKey(key)) {
+            ci.cancel();
+        }
     }
 }
