@@ -4,6 +4,7 @@ import cn.bxystudio.gunmupro67.GhostTexture;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -11,15 +12,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.lang.reflect.Field;
 
 /**
- * Inject 到 bind() HEAD，用反射把当前纹理的 GL ID 改成 GhostTexture 的
+ * bind() 期间临时把纹理的 GL ID 换成幽灵纹理，结束后还原
+ * 这样 releaseId()/close() 不会误删幽灵纹理 :)
  */
 @Mixin(AbstractTexture.class)
 public abstract class MixinAbstractTexture {
 
-    private static final String[] GUNMU$FIELD_NAMES = {
-            "textureId", "glId", "id", "texture",
+    @Unique
+    private static final String[] gunmu$FIELD_NAMES = {
+            "id", "textureId", "glId", "texture",
             "field_117950", "field_28775", "f_117950_", "f_28775_"
     };
+
+    @Unique
+    private int gunmu$savedId;
+
+    @Unique
+    private boolean gunmu$swapped;
 
     @Inject(method = "bind", at = @At("HEAD"))
     private void gunmu$hijackBind(CallbackInfo ci) {
@@ -27,37 +36,39 @@ public abstract class MixinAbstractTexture {
             DynamicTexture ghost = GhostTexture.getInstance();
             ghost.upload();
 
-            int ghostId = gunmu$readGlField(ghost);
+            Field field = gunmu$findField(this);
+            if (field == null) return;
+
+            int ghostId = field.getInt(ghost);
             if (ghostId == 0) return;
 
-            gunmu$writeGlField(this, ghostId);
+            gunmu$savedId = field.getInt(this);
+            gunmu$swapped = true;
+            field.setInt(this, ghostId);
         } catch (Throwable ignored) {}
     }
 
-    private static int gunmu$readGlField(Object obj) {
-        for (Class<?> c = obj.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (String name : GUNMU$FIELD_NAMES) {
-                try {
-                    Field f = c.getDeclaredField(name);
-                    f.setAccessible(true);
-                    int val = f.getInt(obj);
-                    if (val != 0) return val;
-                } catch (ReflectiveOperationException ignored) {}
-            }
-        }
-        return 0;
+    @Inject(method = "bind", at = @At("RETURN"))
+    private void gunmu$restoreBind(CallbackInfo ci) {
+        if (!gunmu$swapped) return;
+        gunmu$swapped = false;
+        try {
+            Field field = gunmu$findField(this);
+            if (field != null) field.setInt(this, gunmu$savedId);
+        } catch (Throwable ignored) {}
     }
 
-    private static void gunmu$writeGlField(Object self, int value) {
-        for (Class<?> c = self.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (String name : GUNMU$FIELD_NAMES) {
+    @Unique
+    private static Field gunmu$findField(Object obj) {
+        for (Class<?> c = obj.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (String name : gunmu$FIELD_NAMES) {
                 try {
                     Field f = c.getDeclaredField(name);
                     f.setAccessible(true);
-                    f.setInt(self, value);
-                    return;
+                    return f;
                 } catch (ReflectiveOperationException ignored) {}
             }
         }
+        return null;
     }
 }
