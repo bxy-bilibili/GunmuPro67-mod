@@ -7,7 +7,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 拦截 LocalPlayer 的交互行为，全部取消
+ * 兜底：LocalPlayer 的一切交互行为全取消
+ * 包括左键挖掘、右键放置/使用、右键实体、攻击
  */
 @Mixin(LocalPlayer.class)
 public abstract class MixinLocalPlayer {
@@ -19,16 +20,6 @@ public abstract class MixinLocalPlayer {
 
     @Inject(method = "stopDestroyBlock", at = @At("HEAD"), cancellable = true)
     private void gunmu$blockStopDig(CallbackInfo ci) {
-        ci.cancel();
-    }
-
-    @Inject(method = "interactOn", at = @At("HEAD"), cancellable = true)
-    private void gunmu$blockRightClickBlock(CallbackInfo ci) {
-        ci.cancel();
-    }
-
-    @Inject(method = "interact", at = @At("HEAD"), cancellable = true)
-    private void gunmu$blockRightClickEntity(CallbackInfo ci) {
         ci.cancel();
     }
 }

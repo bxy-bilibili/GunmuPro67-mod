@@ -9,8 +9,7 @@
     "MixinTextureManager",
     "MixinKeyMapping",
     "MixinMinecraft",
-    "MixinLocalPlayer",
-    "MixinScreen"
+    "MixinLocalPlayer"
   ],
   "injectors": {
     "defaultRequire": 1
