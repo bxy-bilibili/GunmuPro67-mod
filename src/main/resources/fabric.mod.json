@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "gunmupro67",
+  "version": "${version}",
+  "name": "GunmuPro67",
+  "description": "让 Minecraft 的贴图消失，只留下轮廓和移动能力",
+  "authors": [
+    "bu_xu_yao"
+  ],
+  "contact": {
+    "homepage": "https://bxystudio.cn"
+  },
+  "license": "All Rights Reserved",
+  "icon": "gunmupro67/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "cn.bxystudio.gunmupro67.GunmuPro67Client"
+    ]
+  },
+  "mixins": [
+    "gunmupro67.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~1.21.10",
+    "java": ">=21"
+  }
+}

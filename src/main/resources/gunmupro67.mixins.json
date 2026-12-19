@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "cn.bxystudio.gunmupro67.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "gunmupro67.refmap.json",
+  "mixins": [],
+  "client": [
+    "MixinAbstractTexture",
+    "MixinKeyMapping",
+    "MixinMinecraft",
+    "MixinLocalPlayer",
+    "MixinScreen",
+    "MixinPlayerInteractionManager"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
