@@ -10,3 +10,6 @@ build/
 .externalNativeBuild/
 .cxx/
 captures/
+run/
+*.run/
+.DS_Store
